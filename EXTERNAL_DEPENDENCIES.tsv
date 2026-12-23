@@ -1,0 +1,9 @@
+component	version	required	location_or_environment	notes
+NLR-Capture main Conda environment	nlr_capture	yes	envs/nlr_capture.yml	Includes Python 3.11, Java 20, BLAST, HMMER, TransDecoder, Liftoff and Resistify
+Exact solved environment	nlr_capture.lock.yml	optional	envs/nlr_capture.lock.yml	Reproduces the tested NLR-Capture package versions
+NLR-Annotator	2.1b	yes	external/NLR-Annotator/ or --annotator-dir	External only; see config/annotator.sha256
+Helixer SIF	model-dependent	only if HELIXER_MODE=sif	external/helixer.sif	Not bundled because of size
+Helixer direct install	0.3.7	only if HELIXER_MODE=direct	Separate Conda environment	Installer source revisions in config/versions.env
+Container runtime	singularity or apptainer	only if HELIXER_MODE=sif	envs/nlr_capture.yml (singularity 3.8.6) or PATH/CONTAINER_RUNTIME	Required only for SIF mode when RUN_HELIXER=true
+GPU	NVIDIA GPU	yes	host/scheduler	Required by Helixer; tested peak 8.5 GiB on chr5 4090D
+NLGenomeSweeper consensus FASTA	combined/Vitis consensus proteins	yes	data/combined_consensus.fa; data/Vitis_vinifera_NB-ARC_consensus.NLG_based.fa	Bundled from ntoda03/NLGenomeSweeper; optional download and makeblastdb instructions in README

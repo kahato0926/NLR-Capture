@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.fai
+*.mmi
+*.log
+*.sif
+pipe.config
+external/*
+test/output/
+test/output-*/
+unmapped_features.txt
+*.swp
+*~

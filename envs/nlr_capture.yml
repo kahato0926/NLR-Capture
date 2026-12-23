@@ -1,0 +1,41 @@
+name: nlr_capture
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  # Python 3.11 keeps Java 20 compatible with the older libjpeg stack.
+  - python=3.11
+  - openjdk=20.0.0
+
+  # Annotation / sequence utilities
+  - gffread=0.12.7
+  - seqkit=2.13.0
+  - samtools=1.18
+  - bedtools=2.31.1
+  - gawk=5.3.1
+
+  # Candidate discovery and domain profiling
+  - blast=2.16.0
+  - hmmer=3.4
+  - mafft=7.525
+  - muscle=3.8.1551
+  - transdecoder=5.7.1
+  - perl=5.32.1
+  - r-base=4.2.3
+  - bioconductor-seqlogo=1.64.0
+
+  # Container runtime for the Helixer SIF
+  - singularity=3.8.6
+
+  # Keep the same low-level libraries as the existing NLGenomeSweeper env.
+  - zlib=1.2.13
+  - libzlib=1.2.13
+  - libjpeg-turbo=2.1.5.1
+  - icu=72.1
+
+  # Liftoff
+  - liftoff=1.6.3
+
+  # Resistify
+  - resistify=1.3.0

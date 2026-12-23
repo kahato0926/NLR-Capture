@@ -1,0 +1,51 @@
+# NLR-Capture configuration (non-SLURM direct execution).
+
+PIPELINE_ROOT="${PIPELINE_ROOT:-/path/to/NLR-Capture}"
+
+# Unified Conda environment.
+CONDA_ROOT=/path/to/conda
+CONDA_ENV="${CONDA_ENV:-/path/to/conda/envs/nlr_capture}"
+ANNOTATOR_DIR="${ANNOTATOR_DIR:-${PIPELINE_ROOT}/external/NLR-Annotator}"
+
+SLOP_BP=50000
+MONITOR_RESOURCES=false
+MONITOR_INTERVAL=30
+GPU_MIN_FREE_MB=0
+GPU_WAIT_TIMEOUT=3600
+THREADS=20
+
+# NLGS3 candidate discovery.
+NLGS3_PYTHON="${NLGS3_PYTHON:-${CONDA_ENV}/bin/python3}"
+NLGS3_SCRIPT="${NLGS3_SCRIPT:-${PIPELINE_ROOT}/nlgs3.py}"
+NLGS3_CONSENSUS="${NLGS3_CONSENSUS:-${PIPELINE_ROOT}/data/combined_consensus.fa}"
+NLGS3_PROFILE_REFERENCE="${NLGS3_PROFILE_REFERENCE:-${PIPELINE_ROOT}/data/Vitis_vinifera_NB-ARC_consensus.NLG_based.fa}"
+
+# Helixer (container runtime must be available in PATH, or set its full path).
+HELIXER_SCRIPT="${HELIXER_SCRIPT:-${PIPELINE_ROOT}/scripts/helixer.sh}"
+HELIXER_MODE="${HELIXER_MODE:-sif}"          # sif, direct or auto
+HELIXER_EXEC="${HELIXER_EXEC:-}"              # direct: /path/to/Helixer.py or helixer
+HELIXER_CONDA_ENV="${HELIXER_CONDA_ENV:-}"    # direct only: separate environment to activate for Helixer
+HELIXER_CONDA_ROOT="${HELIXER_CONDA_ROOT:-}"  # direct only: conda root containing conda.sh
+HELIXER_GPU="${HELIXER_GPU:-}"                # e.g. 0 or 0,1; empty means all visible GPUs
+HELIXER_EXTRA_ARGS="${HELIXER_EXTRA_ARGS:-}"
+HELIXER_SIF="${HELIXER_SIF:-${PIPELINE_ROOT}/external/helixer.sif}"
+HELIXER_LINEAGE="${HELIXER_LINEAGE:-land_plant}"
+CONTAINER_RUNTIME="${CONTAINER_RUNTIME:-${CONDA_ENV}/bin/singularity}"
+
+# Liftoff and Resistify use the same unified environment.
+LIFTOFF_CONDA_ROOT="$CONDA_ROOT"
+RESISTIFY_CONDA_ROOT="$CONDA_ROOT"
+LIFTOFF_CONDA_ENV="${LIFTOFF_CONDA_ENV:-${CONDA_ENV}}"
+RESISTIFY_CONDA_ENV="${RESISTIFY_CONDA_ENV:-${CONDA_ENV}}"
+
+# Helper scripts.
+EXTRACT_PY="${EXTRACT_PY:-${PIPELINE_ROOT}/scripts/extract.py}"
+EXTRACT_A_MERGE_B_PY="${EXTRACT_A_MERGE_B_PY:-${PIPELINE_ROOT}/scripts/extract_A_merge_B.py}"
+
+# Stages can be disabled to resume from precomputed outputs.
+RUN_HELIXER="${RUN_HELIXER:-true}"
+RUN_LIFTOFF="${RUN_LIFTOFF:-true}"
+RUN_RESISTIFY="${RUN_RESISTIFY:-true}"
+
+# Keep NLGS3/nhmmer intermediate files for debugging.
+KEEP_NLGS3_INTERMEDIATES="${KEEP_NLGS3_INTERMEDIATES:-false}"

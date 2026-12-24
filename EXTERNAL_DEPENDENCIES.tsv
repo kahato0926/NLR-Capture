@@ -1,4 +1,5 @@
 component	version	required	location_or_environment	notes
+Slurm client tools	site-provided	only for nlr_capture_slurm.sh	Cluster login node PATH	Requires sbatch, squeue and scancel; uses afterok dependencies and --kill-on-invalid-dep; resource template in config/slurm.json.example
 NLR-Capture main Conda environment	nlr_capture	yes	envs/nlr_capture.yml	Includes Python 3.11, Java 20, BLAST, HMMER, TransDecoder, Liftoff and Resistify
 Exact solved environment	nlr_capture.lock.yml	optional	envs/nlr_capture.lock.yml	Reproduces the tested NLR-Capture package versions
 NLR-Annotator	2.1b	yes	external/NLR-Annotator/ or --annotator-dir	External only; see config/annotator.sha256

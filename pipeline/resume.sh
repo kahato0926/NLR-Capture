@@ -118,6 +118,26 @@ stage_digest() {
 run_stage() {
     local stage=$1 func=$2 marker="$OUT_DIR/logs/resume/$1.done" current action=RUN
     stage_number=$((stage_number+1))
+    # A later Slurm job must verify its prerequisites, never silently rerun
+    # CPU searches on the GPU node or Helixer on a CPU node.
+    if (( stage_number > ${phase_last:-10} )); then
+        LAST_ACTION=DEFER
+        return 0
+    fi
+    if (( stage_number < ${phase_first:-1} )); then
+        case $stage in
+            helixer) [[ $RUN_HELIXER == true ]] || return 0 ;;
+            liftoff) [[ $RUN_LIFTOFF == true ]] || return 0 ;;
+        esac
+        stage_files "$stage"
+        if [[ ! -s $marker ]] || ! current=$(stage_digest "$stage" 2>/dev/null) ||
+            [[ $current != "$(cat "$marker")" ]]; then
+            log ERROR "Prerequisite $stage changed or is incomplete; resubmit the full Slurm chain with --resume"
+            return 1
+        fi
+        LAST_ACTION=SKIP
+        return 0
+    fi
     if [[ $RERUN_FROM == step$stage_number ]]; then dirty=true; fi
     case $stage in
         helixer) [[ $RUN_HELIXER == true ]] || action=DISABLED ;;

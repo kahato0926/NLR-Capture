@@ -280,14 +280,57 @@ The entry point automatically loads `/path/to/NLR-Capture/pipe.config`.
 `--gff` is for an annotated run; provide an uncompressed GFF3 containing CDS
 features and valid `ID`/`Parent` relationships, with sequence IDs matching the
 genome FASTA. For genome-only prediction, omit `--gff`. Use a new output
-directory when inputs or parameters change. The pipeline runs sequentially
-and does not submit SLURM jobs.
+directory when inputs or parameters change. `nlr_capture.sh` runs sequentially
+on the current machine. On a Slurm cluster, use the submission entry point below.
 
 For annotated runs, key outputs are `final/combined_nlr.gff`,
 `final/combined_nlr.pep` and `final/results.tsv`. Check
 `logs/pipeline.log` and per-tool logs for run details. See
 [output interpretation](#appendix-d-inputs-outputs-and-logs) for other files
 and the genome-only outputs.
+
+### Run on a Slurm cluster
+
+Use the same dependencies, `set.py`, `pipe.config` and analysis parameters as
+above. Keep the package, environments, model and data on storage accessible
+from the compute nodes. Slurm assigns GPUs; leave `--helixer-gpu` unset during
+configuration. Run GPU checks inside an allocated GPU job, not on a login node.
+
+Copy the resource template and edit the partition names, memory and time limits
+to match your cluster (`64G` and `24:00:00` are examples, not measured requirements):
+
+```bash
+cp /path/to/NLR-Capture/config/slurm.json.example /path/to/NLR-Capture/slurm.json
+vi /path/to/NLR-Capture/slurm.json
+```
+
+Preview the jobs from any directory; this does not submit jobs or create files:
+
+```bash
+bash /path/to/NLR-Capture/nlr_capture_slurm.sh \
+  --genome /data/species/genome.fa \
+  --gff /data/species/annotation.gff3 \
+  --out /data/results/species \
+  --dry-run
+```
+
+Remove `--dry-run` to submit. The launcher creates this dependency chain:
+
+```mermaid
+flowchart LR
+    A["CPU job<br/>Steps 1–6: translate, search, merge, extract"]
+    B["GPU job<br/>Step 7: Helixer"]
+    C["CPU job<br/>Steps 8–10: Liftoff, filter, Resistify, QC"]
+    A -->|afterok| B -->|afterok| C
+```
+
+The jobs execute the same stage functions as a local run. Existing protein
+filtering, overlap handling, final QC, resource monitoring and stage timing
+remain available. Pipeline results stay under `--out`; job scripts, configuration
+snapshots, job IDs and scheduler stdout/stderr go under `<out>.slurm/<submission>/`.
+Append `--resume` to resubmit an interrupted chain; `--rerun-from step7` forces
+Helixer and the later stages. See the [Slurm guide](docs/slurm.md) for resource
+settings, monitoring, cancellation and cluster testing.
 
 ### Resume and rerun
 

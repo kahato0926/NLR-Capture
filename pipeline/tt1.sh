@@ -1,7 +1,6 @@
 #!/bin/bash
-# NLR-Capture direct pipeline stages.
-# Runs preprocessing, Helixer, Liftoff and Resistify sequentially.
-# No SLURM commands are used.
+# Shared NLR-Capture stages for local execution and Slurm workers.
+# This script executes stages; only the Slurm launcher submits jobs.
 set -euo pipefail
 IFS=$'\n\t'
 
@@ -37,6 +36,21 @@ if [[ $(realpath "$PIPELINE_ROOT") != $(realpath "$launcher_root") ]]; then
     echo 'Configuration belongs to another release. Regenerate it with set.py.' >&2
     exit 2
 fi
+phase=${NLR_CAPTURE_SLURM_PHASE:-all}
+case $phase in
+    all) phase_first=1 phase_last=10 ;;
+    prepare) phase_first=1 phase_last=6 ;;
+    helixer) phase_first=7 phase_last=7 ;;
+    finish) phase_first=8 phase_last=10 ;;
+    *) echo "Invalid Slurm phase: $phase" >&2; exit 2 ;;
+esac
+if [[ $phase != all ]]; then
+    [[ -n ${SLURM_JOB_ID:-} ]] || { echo 'Slurm workers require a Slurm allocation' >&2; exit 2; }
+    [[ ${SLURM_CPUS_PER_TASK:-0} =~ ^[1-9][0-9]*$ && $THREADS =~ ^[1-9][0-9]*$ ]] &&
+        (( SLURM_CPUS_PER_TASK >= THREADS )) || {
+        echo 'Slurm cpus-per-task must be at least THREADS in pipe.config' >&2; exit 2;
+    }
+fi
 OUT_DIR=$output_dir
 GENOME_NAME=$(basename "$GENOME_FILE_first" | sed -E 's/\.(fa|fasta|fna)$//i')
 if [[ $DRY_RUN == false ]]; then
@@ -56,11 +70,20 @@ if [[ $DRY_RUN == false ]]; then
     for tool in gffread java samtools bedtools seqkit /usr/bin/time; do
         command -v "$tool" >/dev/null || { log ERROR "Required tool not found: $tool"; exit 1; }
     done
-    python -B "$PIPELINE_ROOT/scripts/qc.py" input "$OUT_DIR" "$GENOME_FILE_first" "$ANNOT_FILE" "$PEP_INPUT" 2>&1 | tee -a "$LOG_FILE"
-    if [[ -n $ANNOT_FILE ]]; then ANNOT_FILE="$OUT_DIR/qc/annotation.gff"; fi
-    seqkit seq -w 60 "$GENOME_FILE_first" > "$GENOME_FILE"
-    rm -f "$GENOME_FILE.fai"
-    samtools faidx "$GENOME_FILE"
+    if [[ $phase == all || $phase == prepare ]]; then
+        python -B "$PIPELINE_ROOT/scripts/qc.py" input "$OUT_DIR" "$GENOME_FILE_first" "$ANNOT_FILE" "$PEP_INPUT" 2>&1 | tee -a "$LOG_FILE"
+        seqkit seq -w 60 "$GENOME_FILE_first" > "$GENOME_FILE"
+        rm -f "$GENOME_FILE.fai"
+        samtools faidx "$GENOME_FILE"
+    else
+        [[ -s $GENOME_FILE && -s $GENOME_FILE.fai ]] || {
+            echo 'Prepared genome/index missing; resubmit the full chain with --resume' >&2; exit 2;
+        }
+    fi
+    if [[ -n $ANNOT_FILE ]]; then
+        ANNOT_FILE="$OUT_DIR/qc/annotation.gff"
+        [[ -f $ANNOT_FILE ]] || { echo 'Prepared annotation missing' >&2; exit 2; }
+    fi
 fi
 
 export PEP_FILE="${OUT_DIR}/gffread/${GENOME_NAME}.pep"
@@ -84,7 +107,7 @@ export NHMMER_OUTDIR="${OUT_DIR}/step4_nhmmer"
 export NHMMER_FINAL_BED="${NHMMER_OUTDIR}/${GENOME_NAME}_nhmmer_${SLOP_BP:-20000}bpflanking.bed"
 run_stage step4 run_nhmmer
 
-if [[ $DRY_RUN == true || $LAST_ACTION == SKIP ]]; then
+if [[ $DRY_RUN == true || $phase_first -gt 4 || $LAST_ACTION == SKIP ]]; then
     :
 elif [ "${KEEP_NLGS3_INTERMEDIATES:-false}" != "true" ] \
     && [ -s "${NHMMER_FINAL_BED:-}" ]; then
@@ -126,7 +149,7 @@ if [[ -n $ANNOT_FILE ]]; then
 fi
 
 log "INFO" "========================================"
-log "INFO" "Direct downstream workflow"
+log "INFO" "Workflow phase: $phase"
 log "INFO" "========================================"
 log "INFO" "Helixer enabled: ${RUN_HELIXER:-true}"
 log "INFO" "Liftoff enabled: ${RUN_LIFTOFF:-true}"
@@ -139,8 +162,10 @@ run_stage resistify run_resistify
 run_stage validation validate_results
 if [[ $DRY_RUN == true ]]; then exit 0; fi
 
-rm -f "${GENOME_FILE}" "${GENOME_FILE}.fai"
-log "INFO" "Direct pipeline completed; output directory: ${OUT_DIR}"
+if [[ $phase_last == 10 ]]; then
+    rm -f "${GENOME_FILE}" "${GENOME_FILE}.fai"
+fi
+log "INFO" "Workflow phase $phase completed; output directory: ${OUT_DIR}"
 
 set +u
 conda deactivate || true

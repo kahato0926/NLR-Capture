@@ -1,4 +1,4 @@
-# NLR-Capture configuration (non-SLURM direct execution).
+# NLR-Capture configuration (shared by local and Slurm execution).
 
 PIPELINE_ROOT="${PIPELINE_ROOT:-/path/to/NLR-Capture}"
 
@@ -26,7 +26,7 @@ HELIXER_MODE="${HELIXER_MODE:-sif}"          # sif, direct or auto
 HELIXER_EXEC="${HELIXER_EXEC:-}"              # direct: /path/to/Helixer.py or helixer
 HELIXER_CONDA_ENV="${HELIXER_CONDA_ENV:-}"    # direct only: separate environment to activate for Helixer
 HELIXER_CONDA_ROOT="${HELIXER_CONDA_ROOT:-}"  # direct only: conda root containing conda.sh
-HELIXER_GPU="${HELIXER_GPU:-}"                # e.g. 0 or 0,1; empty means all visible GPUs
+HELIXER_GPU="${HELIXER_GPU:-}"                # local: 0 or 0,1; Slurm always uses its allocated GPU mask
 HELIXER_EXTRA_ARGS="${HELIXER_EXTRA_ARGS:-}"
 HELIXER_SIF="${HELIXER_SIF:-${PIPELINE_ROOT}/external/helixer.sif}"
 HELIXER_LINEAGE="${HELIXER_LINEAGE:-land_plant}"

@@ -14,7 +14,21 @@ else
     mkdir -p "$(dirname "$outgff")"
 fi
 lineage=${3:-${HELIXER_LINEAGE:-land_plant}}
-if [[ -n ${HELIXER_GPU:-} ]]; then
+slurm_mask=''
+if [[ -n ${SLURM_JOB_ID:-} ]]; then
+    slurm_mask=${CUDA_VISIBLE_DEVICES:-}
+    case $slurm_mask in
+        ''|-1|NoDevFiles|void|none)
+            echo 'Slurm did not expose a GPU via CUDA_VISIBLE_DEVICES; request a GPU allocation' >&2; exit 2 ;;
+    esac
+    if [[ -n ${HELIXER_GPU:-} ]]; then
+        echo 'Slurm allocation controls GPU selection; ignoring HELIXER_GPU'
+    fi
+    if (( ${GPU_MIN_FREE_MB:-0} > 0 )); then
+        echo 'Slurm allocation controls GPU access; disabling host-index GPU memory waiting'
+    fi
+    GPU_MIN_FREE_MB=0
+elif [[ -n ${HELIXER_GPU:-} ]]; then
     export CUDA_VISIBLE_DEVICES="$HELIXER_GPU"
 fi
 mode=${HELIXER_MODE:-sif}
@@ -64,6 +78,13 @@ case $mode in
         prefix=("$runtime" exec --nv "${binds[@]}" "$image") ;;
     *) echo "Invalid Helixer mode: $mode" >&2; exit 2 ;;
 esac
+if [[ -n $slurm_mask ]]; then
+    # Activation hooks and inherited container overrides must not replace
+    # the mask assigned by Slurm (which may contain GPU/MIG UUIDs).
+    export CUDA_VISIBLE_DEVICES="$slurm_mask"
+    export SINGULARITYENV_CUDA_VISIBLE_DEVICES="$slurm_mask"
+    export APPTAINERENV_CUDA_VISIBLE_DEVICES="$slurm_mask"
+fi
 if [[ $check == true ]]; then
     "${prefix[@]}" "${executable[@]}" --help >/dev/null
     "${prefix[@]}" python3 -c '

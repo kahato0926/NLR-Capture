@@ -1,0 +1,20 @@
+{
+  "account": "",
+  "qos": "",
+  "prepare": {
+    "partition": "YOUR_CPU_PARTITION",
+    "mem": "64G",
+    "time": "24:00:00"
+  },
+  "helixer": {
+    "partition": "YOUR_GPU_PARTITION",
+    "mem": "64G",
+    "time": "24:00:00",
+    "gres": "gpu:1"
+  },
+  "finish": {
+    "partition": "YOUR_CPU_PARTITION",
+    "mem": "64G",
+    "time": "24:00:00"
+  }
+}

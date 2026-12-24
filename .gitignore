@@ -5,6 +5,8 @@ __pycache__/
 *.log
 *.sif
 pipe.config
+slurm.json
+*.slurm/
 external/*
 test/output/
 test/output-*/

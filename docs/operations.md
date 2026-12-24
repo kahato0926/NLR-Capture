@@ -7,7 +7,7 @@ checkout of NLR-Annotator use `--annotator-dir /absolute/path` with `set.py`.
 The setup checks
 the jar and two assets against `config/annotator.sha256`. A mismatch should
 be investigated rather than bypassed by changing the reference hashes.
-Supply `--helixer-env /absolute/path` to reuse a direct installation.
+Supply `--helixer-conda-env /absolute/path` to reuse a direct installation.
 If a dependency is missing from an existing environment, repair it separately.
 Use `--pip-index-url` to select a pip mirror for a new direct installation.
 Conda and Cargo mirror configuration is site-specific; no global settings are edited.

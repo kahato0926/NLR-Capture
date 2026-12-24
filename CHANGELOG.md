@@ -1,5 +1,9 @@
 # NLR-Capture v1.1
 
+- Add a Slurm launcher with CPU/GPU/CPU dependencies, scheduler resource
+  configuration, submission snapshots and shared stage execution/resume logic.
+- Preserve Slurm GPU assignments in direct and SIF Helixer execution.
+
 - Project name is NLR-Capture, release version v1.1.
 - Direct and SIF installation use separate, documented setup steps. Helixer
   Direct installation is handled by `scripts/install_helixer.sh`.

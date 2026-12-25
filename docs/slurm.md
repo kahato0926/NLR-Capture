@@ -77,6 +77,12 @@ free-memory polling is disabled. Do not manually set GPU 0/1 in batch scripts.
 Request the correct GPU type/count through `gres` and the partition instead.
 GPU isolation and exclusive/shared GPU policy remain controlled by the cluster.
 
+In direct mode, the wrapper also prepends `HELIXER_CONDA_ENV/lib` to
+`LD_LIBRARY_PATH` after activating the Helixer environment. This lets Conda's
+`libstdc++.so.6` satisfy the ABI required by libraries such as
+`libicui18n.so`, while keeping the override local to Helixer. SIF mode does
+not modify the host library path.
+
 ## Preview and submit
 
 Commands can run from any directory. Paths with spaces are supported. Input

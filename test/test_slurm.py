@@ -150,6 +150,25 @@ elif name == 'sbatch':
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("did not expose a GPU", result.stderr)
 
+    def test_direct_helixer_prepends_conda_library_path(self):
+        conda = self.folder / "etc/profile.d/conda.sh"
+        conda.parent.mkdir(parents=True)
+        conda.write_text("conda() { return 0; }\n")
+        env_lib = self.folder / "helixer-env/lib"
+        env_lib.mkdir(parents=True)
+        program = self.bin / "Helixer.py"
+        program.write_text("#!/bin/bash\nprintf '%s\\n' \"$LD_LIBRARY_PATH\"\n")
+        program.chmod(0o755)
+        env = dict(self.env, HELIXER_MODE="direct", HELIXER_EXEC=str(program),
+                   HELIXER_CONDA_ENV=str(self.folder / "helixer-env"),
+                   HELIXER_CONDA_ROOT=str(self.folder),
+                   LD_LIBRARY_PATH="/site/lib")
+        result = subprocess.run(
+            ["bash", str(ROOT / "scripts/helixer.sh"), str(self.genome), str(self.folder / "out.gff")],
+            env=env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), f"{env_lib}:/site/lib")
+
     def phase(self, first, last, rerun="", check=True):
         script = '''
 set -euo pipefail

@@ -57,6 +57,11 @@ case $mode in
     direct)
         if [[ -n ${HELIXER_CONDA_ENV:-} ]]; then
             activate_env "${HELIXER_CONDA_ROOT:-${LIFTOFF_CONDA_ROOT:-}}" "$HELIXER_CONDA_ENV"
+            # Some system libstdc++ versions are older than the C++ ABI needed
+            # by Conda's libicui18n/sqlite stack. Keep this override local to
+            # the direct Helixer process; SIF and the main pipeline environment
+            # must retain their own dynamic-library search path.
+            export LD_LIBRARY_PATH="$HELIXER_CONDA_ENV/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
         fi
         program=${HELIXER_EXEC:-$(command -v Helixer.py || command -v helixer)}
         executable=("$program")

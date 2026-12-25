@@ -125,6 +125,13 @@ separately. The direct Helixer environment uses Python 3.10. Choose how to run H
 | Configuration | `--helixer-mode direct`; Helixer environment path | `--helixer-mode sif`; image path |
 | Use when | You already have Helixer installed or need to manage its dependencies directly | Your server has a working container runtime and compatible image |
 
+In direct mode, NLR-Capture prepends the configured Helixer environment's
+`lib/` directory to `LD_LIBRARY_PATH` for the Helixer process. This avoids a
+common `libstdc++.so.6`/`libicui18n.so` ABI conflict on systems whose default
+C++ runtime is older than the one in the Helixer Conda environment. The change
+is limited to direct Helixer; SIF mode and the main pipeline tools keep their
+existing library path.
+
 Both routes run the same pipeline stages. Results and runtime depend on software 
 
 versions, models, parameters and hardware, rather than the execution mode alone. 
